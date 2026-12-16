@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { categories } from "../lib/portfolio";
+import { categories, hasWork } from "../lib/portfolio";
 
 export const metadata: Metadata = { title: { absolute: "Brigid Kosgey | Instructional Design ePortfolio" } };
 
@@ -53,8 +53,8 @@ export default function Home() {
               <span className="eyebrow">0{i + 1} / 05</span>
               <h3>{c.name}</h3>
               <p>{c.description}</p>
-              <span className={c.artifacts.length ? "wipBadge started" : "wipBadge"}>
-                {c.artifacts.length ? "Work in progress · more to come" : "Future work · coming with coursework"}
+              <span className={hasWork(c) ? "wipBadge started" : "wipBadge"}>
+                {hasWork(c) ? "Work in progress · more to come" : "Future work · coming with coursework"}
               </span>
               <small>Open {c.name} →</small>
             </a>

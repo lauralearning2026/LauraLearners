@@ -9,22 +9,35 @@ export const projects: Project[] = [
 /** A program assignment that will become a portfolio artifact (from the ACE ePortfolio roadmap). */
 export type Planned = { title: string; course: string; module: string; purpose: string };
 
+/** A finished program assignment shown as an embedded PDF on its category page. */
+export type PortfolioDocument = { title: string; course: string; module: string; summary: string; file: string };
+
 export type Category = {
   slug: string;
   name: string;
   description: string;
   icon: string;
   artifacts: number[];
+  documents?: PortfolioDocument[];
   planned: Planned[];
 };
+
+/** True when a category has any finished work to show. */
+export const hasWork = (c: Category) => c.artifacts.length > 0 || (c.documents?.length ?? 0) > 0;
 
 export const categories: Category[] = [
   {
     slug: "curriculum-design", name: "Curriculum Design", icon: "🗺️",
     description: "Course maps, curriculum sequences, and standards-aligned plans.", artifacts: [],
-    planned: [
-      { title: "Course Map", course: "TECH5213", module: "Module 5", purpose: "Visualize and organize a curriculum to show the full learning journey." },
+    documents: [
+      {
+        title: "Course Map and Alignment Analysis: Diagnosing and Reteaching Common Algebra II Misconceptions",
+        course: "TECH5213", module: "Module 5",
+        summary: "A three-module course map for non-specialist and early-career Algebra II teachers, covering functions and their inverses and exponential and logarithmic functions. It includes the learner profile, course description, objectives, module-level design and assessments, and an alignment analysis with recommendations for improvement.",
+        file: "/course-map-and-alignment-analysis.pdf",
+      },
     ],
+    planned: [],
   },
   {
     slug: "learning-design-activities", name: "Learning Design Activities", icon: "🧩",
@@ -65,7 +78,7 @@ export const categories: Category[] = [
 /** The nine steps of the ACE Instructional Design program ePortfolio roadmap. */
 export const roadmap: { step: number; course: string; artifacts: string; purpose: string; done?: boolean; href?: string }[] = [
   { step: 1, course: "TECH5203", artifacts: "Initial Portfolio Website (Module 5)", purpose: "Establish the platform and structure for showcasing my work.", done: true, href: "/" },
-  { step: 2, course: "TECH5213", artifacts: "Course Map (Module 5)", purpose: "Visualize and organize a curriculum.", href: "/portfolio/curriculum-design" },
+  { step: 2, course: "TECH5213", artifacts: "Course Map (Module 5)", purpose: "Visualize and organize a curriculum.", done: true, href: "/portfolio/curriculum-design" },
   { step: 3, course: "TECH5223", artifacts: "QA Checklist Template (Module 5)", purpose: "Ensure content accuracy and consistency.", href: "/portfolio/quality-assurance-and-evaluation" },
   { step: 4, course: "TECH5233", artifacts: "Infographic (Module 3) · Assessment (Module 4)", purpose: "Simplify complex information and evaluate learning outcomes.", href: "/portfolio/instructional-media" },
   { step: 5, course: "TECH5243", artifacts: "Infographic (Module 2) · Podcast (Module 3) · Storyboard (Module 4)", purpose: "Visual, audio, and storyboarded multimedia.", href: "/portfolio/instructional-media" },

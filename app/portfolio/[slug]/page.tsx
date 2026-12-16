@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { categories, projects } from "../../../lib/portfolio";
+import { categories, hasWork, projects } from "../../../lib/portfolio";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -21,6 +21,7 @@ export default async function CategoryPage({ params }: Params) {
   const c = categories[index];
   const prev = categories[(index + categories.length - 1) % categories.length];
   const next = categories[(index + 1) % categories.length];
+  const started = hasWork(c);
 
   return (
     <main className="page compactPage categoryPage">
@@ -32,16 +33,25 @@ export default async function CategoryPage({ params }: Params) {
       <div className="wipBanner">
         <span aria-hidden="true">🚧</span>
         <div>
-          <strong>{c.artifacts.length ? "Work in progress" : "Future work"}</strong>
-          <p>{c.artifacts.length
+          <strong>{started ? "Work in progress" : "Future work"}</strong>
+          <p>{started
             ? "This area already has work to show, and more artifacts will be added from upcoming M.Ed. courses."
             : "Artifacts for this area will be added as I complete upcoming courses in my M.Ed. in Instructional Design and Educational Technology."}</p>
         </div>
       </div>
 
-      {c.artifacts.length > 0 && (
+      {started && (
         <>
           <h2>Current work</h2>
+          {c.documents?.map(d => (
+            <section className="toolkit" key={d.file}>
+              <small className="artifactTag">{d.course} · {d.module.toUpperCase()}</small>
+              <h3>{d.title}</h3>
+              <p>{d.summary}</p>
+              <iframe src={`${d.file}#view=FitH`} title={`${d.title} (PDF)`} className="pdfFrame" />
+              <a className="projectLink" href={d.file} target="_blank" rel="noopener">Open as a PDF →</a>
+            </section>
+          ))}
           {c.artifacts.map(i => (
             <div className="portfolioArtifact" key={i}>
               <small className="artifactTag">{projects[i].tag}</small>
@@ -53,6 +63,7 @@ export default async function CategoryPage({ params }: Params) {
         </>
       )}
 
+      {c.planned.length > 0 && (<>
       <h2>Coming soon</h2>
       <p className="comingIntro">These program assignments will be added here, refined with faculty feedback.</p>
       <div className="placeholderGrid">
@@ -68,6 +79,7 @@ export default async function CategoryPage({ params }: Params) {
           </div>
         ))}
       </div>
+      </>)}
 
       <nav className="categoryPager" aria-label="Other portfolio areas">
         <a href={`/portfolio/${prev.slug}`}>← {prev.name}</a>
