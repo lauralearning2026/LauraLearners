@@ -98,7 +98,7 @@ function render() {
     : ui.me.role === "admin" ? [["summary", "Results"], ["bank", "Question bank"]] : [];
   nav.innerHTML = ui.run ? "" : tabs.map(([k, v]) => `<button type="button" data-view="${k}" aria-pressed="${ui.view === k}">${v}</button>`).join("");
   const roleName = { teacher: "Teacher", admin: "Administrator", student: "Student", guest: "" }[ui.me.role];
-  who.innerHTML = `${installBtn()}<span>${esc(ui.me.label || roleName)}${ui.me.className ? " · " + esc(ui.me.className) : ""}</span><button type="button" class="btn quiet small" data-signout>${isGuest() ? "Exit" : "Sign out"}</button>`;
+  who.innerHTML = `${installBtn()}<span>${esc(ui.me.label || roleName)}${ui.me.className ? " · " + esc(ui.me.className) : ""}</span>${isGuest() && ui.run ? "" : `<button type="button" class="btn quiet small" data-signout>${isGuest() ? "Exit" : "Sign out"}</button>`}`;
   wireInstall();
   let h = "";
   if (ui.err) h += `<p class="error" role="alert">${esc(ui.err)}</p>`;
