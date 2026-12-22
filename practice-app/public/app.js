@@ -37,20 +37,38 @@ async function act(path, body, okMsg) {
   catch (e) { ui.err = e.message; render(); return null; }
 }
 
+// ---------- practice without a code: progress stays on this device
+const GUEST_KEY = "a2p_guest";
+let guestMem = null; // used when the browser blocks storage
+function guestLoad() {
+  try { const g = JSON.parse(localStorage.getItem(GUEST_KEY)); if (g && Array.isArray(g.answers)) return g; } catch (e) {}
+  return guestMem || { on: false, answers: [] };
+}
+function guestSave(g) { guestMem = g; try { localStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch (e) {} }
+function guestAnswer(qid, ok) {
+  const g = guestLoad(), n = new Date();
+  const day = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+  g.answers = [...g.answers, [qid, day, ok ? 1 : 0]].slice(-5000);
+  guestSave(g);
+}
+const isGuest = () => ui.me?.role === "guest";
+const GUEST = { signedIn: true, role: "guest", label: "" };
+
 // ---------- start
 async function boot() {
-  try { ui.me = await api("/api/auth"); } catch (e) { ui.me = { signedIn: false }; ui.err = e.message; }
-  if (ui.me.signedIn) await enter();
+  if (guestLoad().on) ui.me = { ...GUEST };
+  else try { ui.me = await api("/api/auth"); } catch (e) { ui.me = { signedIn: false }; }
+  if (ui.me.signedIn) try { await enter(); } catch (e) { ui.me = { signedIn: false }; ui.err = "The questions could not load. Check your connection and try again."; }
   render();
 }
 async function enter() {
   if (!ui.bank) {
-    ui.bank = await api("/api/bank");
+    ui.bank = await api(isGuest() ? "/api/practice" : "/api/bank");
     ui.ITEM = Object.fromEntries(ui.bank.items.map(q => [q.id, q]));
     ui.STD = Object.fromEntries(ui.bank.standardList.map(s => [s.code, s]));
   }
   if (ui.me.role === "teacher") { ui.view = ui.view || "overview"; await loadTeacher(); }
-  else if (ui.me.role === "student") { ui.view = "home"; await loadStudent(); }
+  else if (ui.me.role === "student" || isGuest()) { ui.view = "home"; await loadStudent(); }
   else { ui.view = "summary"; ui.admin = await api("/api/admin"); }
 }
 async function loadTeacher(classId) {
@@ -58,7 +76,7 @@ async function loadTeacher(classId) {
   ui.t = await api("/api/teacher" + (id ? `?classId=${id}` : ""));
   ui.cls = ui.t.classId;
 }
-async function loadStudent() { ui.s = await api("/api/student"); }
+async function loadStudent() { ui.s = isGuest() ? { answers: guestLoad().answers, assignments: [] } : await api("/api/student"); }
 
 // ---------- math
 function typeset() {
@@ -79,14 +97,14 @@ function render() {
     ? [["overview", "Overview"], ["classes", "Classes & codes"], ["bank", "Question bank"]]
     : ui.me.role === "admin" ? [["summary", "Results"], ["bank", "Question bank"]] : [];
   nav.innerHTML = ui.run ? "" : tabs.map(([k, v]) => `<button type="button" data-view="${k}" aria-pressed="${ui.view === k}">${v}</button>`).join("");
-  const roleName = { teacher: "Teacher", admin: "Administrator", student: "Student" }[ui.me.role];
-  who.innerHTML = `${installBtn()}<span>${esc(ui.me.label || roleName)}${ui.me.className ? " · " + esc(ui.me.className) : ""}</span><button type="button" class="btn quiet small" data-signout>Sign out</button>`;
+  const roleName = { teacher: "Teacher", admin: "Administrator", student: "Student", guest: "" }[ui.me.role];
+  who.innerHTML = `${installBtn()}<span>${esc(ui.me.label || roleName)}${ui.me.className ? " · " + esc(ui.me.className) : ""}</span><button type="button" class="btn quiet small" data-signout>${isGuest() ? "Exit" : "Sign out"}</button>`;
   wireInstall();
   let h = "";
   if (ui.err) h += `<p class="error" role="alert">${esc(ui.err)}</p>`;
   if (ui.msg) h += `<p class="okmsg" role="status">${esc(ui.msg)}</p>`;
   if (ui.run) h += viewRun();
-  else if (ui.me.role === "student") h += viewStudent();
+  else if (ui.me.role === "student" || isGuest()) h += viewStudent();
   else if (ui.view === "bank") h += viewBank();
   else if (ui.me.role === "teacher") h += ui.view === "classes" ? viewClasses() : viewTeacher();
   else h += viewAdmin();
@@ -105,13 +123,14 @@ function viewSignIn() {
           ${ui.err ? `<p class="error" role="alert">${esc(ui.err)}</p>` : ""}<button class="btn" type="submit">Create teacher code</button></form>`}</div>
       ${ui.setupCode ? "" : `<button type="button" class="linkbtn" data-setup="0" style="color:var(--accent)">Back to sign in</button>`}</div>`;
   }
-  return `<div class="signin"><div><div class="eyebrow">Welcome</div><h1>Sign in with your code</h1>
-      <p class="muted">Your teacher gives you an 8-character code. You do not need an email or password.</p></div>
-    <form id="signin-form" class="panel stack"><label for="code">Your code</label>
+  return `<div class="signin"><div><div class="eyebrow">Free Algebra II practice</div><h1>Practice, see why, get better</h1>
+      <p class="muted">Sets of 10 questions with an explanation for every answer. No account, no ads.</p></div>
+    ${ui.err ? `<p class="error" role="alert">${esc(ui.err)}</p>` : ""}
+    <button type="button" class="btn big" data-guest>Start practicing</button>
+    <details class="panel codebox-wrap"${ui.codeOpen ? " open" : ""}><summary>I have a code from my teacher</summary>
+      <form id="signin-form" class="stack"><label for="code">Your code</label>
       <input id="code" class="codebox" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" maxlength="12" placeholder="ABCD-2345" required>
-      ${ui.err ? `<p class="error" role="alert">${esc(ui.err)}</p>` : ""}
-      <button class="btn" type="submit">Sign in</button></form>
-    <p class="hint">On a phone, use your browser's Share or menu button and choose “Add to Home Screen” to keep the app one tap away.</p>
+      <button class="btn" type="submit">Sign in</button></form></details>
     ${ui.me && ui.me.setupNeeded ? `<button type="button" class="linkbtn" data-setup="1" style="color:var(--accent)">First-time setup for the teacher</button>` : ""}</div>`;
 }
 
@@ -343,13 +362,13 @@ function viewStudent() {
   const s = ui.s;
   const mine = s.assignments;
   const stds = ui.bank.standardList.filter(x => ui.practice.cat === "ALL" || x.cat === ui.practice.cat);
-  let h = `<div class="eyebrow">Student</div><h1>Hi, ${esc(ui.me.label)}</h1>
+  let h = isGuest() ? `<div class="eyebrow">Algebra II</div><h1>What do you want to practice?</h1>` : `<div class="eyebrow">Student</div><h1>Hi, ${esc(ui.me.label)}</h1>
     <section class="section"><h2>Assigned to you</h2>`;
-  h += mine.length ? `<div class="cards">${mine.map(a => { const fin = a.answered >= a.itemIds.length; return `<article class="card"><div class="eyebrow">From your teacher · ${fmtDay(a.day)}</div><h3>${esc(stdName(a.standard))}</h3>
+  h += isGuest() ? "" : mine.length ? `<div class="cards">${mine.map(a => { const fin = a.answered >= a.itemIds.length; return `<article class="card"><div class="eyebrow">From your teacher · ${fmtDay(a.day)}</div><h3>${esc(stdName(a.standard))}</h3>
       <div class="muted" style="font-size:13.5px">${a.itemIds.length} questions${a.answered && !fin ? ` · ${a.answered} done` : ""}</div>
       ${fin ? `<span class="pill good">Done · ${a.right} of ${a.itemIds.length}</span>` : `<button type="button" class="btn" data-start-assign="${a.id}">${a.answered ? "Continue" : "Start"}</button>`}</article>`; }).join("")}</div>`
     : `<div class="empty">Nothing assigned right now. Try a practice set below.</div>`;
-  h += `</section><section class="section"><h2>Practice a set of 10</h2>
+  h += `${isGuest() ? "" : "</section>"}<section class="section"><h2>Practice a set of 10</h2>
     <div class="tabs" role="group" aria-label="Category"><button type="button" data-pcat="ALL" aria-pressed="${ui.practice.cat === "ALL"}">All categories</button>${Object.entries(CATS).map(([k, v]) => `<button type="button" data-pcat="${k}" aria-pressed="${ui.practice.cat === k}">${v}</button>`).join("")}</div>
     <div class="row"><label for="pstd">Standard</label><select id="pstd"><option value="ALL">Any standard</option>${stds.map(x => `<option value="${x.code}"${x.code === ui.practice.std ? " selected" : ""}>${esc(x.name)} (${x.code})</option>`).join("")}</select>
     <button type="button" class="btn" data-start-practice>Start practice</button></div></section>
@@ -360,6 +379,7 @@ function viewStudent() {
   const tot = s.answers.length, right = s.answers.filter(a => a[2]).length;
   h += list.length ? `<div class="panel"><div class="muted" style="font-size:13.5px">${tot} questions answered · ${pct(right, tot)}% correct · weakest standards first</div><div class="bars">${list.map(([c, [r, n]]) => bar(stdName(c), r, n)).join("")}</div></div>`
     : `<div class="empty">Your progress appears here after your first set.</div>`;
+  if (isGuest()) h += `<div class="row"><span class="hint">Your progress is saved only on this device.</span>${list.length ? `<button type="button" class="btn quiet small" data-clear-guest>${ui.confirmClear ? "Confirm: erase my progress" : "Erase my progress"}</button>` : ""}</div>`;
   return h + `</section>`;
 }
 
@@ -430,6 +450,7 @@ document.addEventListener("submit", async e => {
   if (f.id === "signin-form") {
     const code = document.getElementById("code").value;
     const btn = f.querySelector("button"); btn.disabled = true; btn.textContent = "Signing in…";
+    ui.codeOpen = true;
     const r = await act("/api/auth", { action: "login", code });
     if (r) { ui.me = await api("/api/auth"); ui.view = null; try { await enter(); } catch (x) { ui.err = x.message; } }
     render(); return;
@@ -472,6 +493,23 @@ document.addEventListener("click", async e => {
   const t = e.target.closest("button");
   if (!t || t.type === "submit") return;
   const d = t.dataset;
+  if (t.hasAttribute("data-guest")) {
+    t.disabled = true; t.textContent = "Loading questions…"; ui.err = "";
+    ui.me = { ...GUEST };
+    try { await enter(); guestSave({ ...guestLoad(), on: true }); }
+    catch (x) { ui.me = { signedIn: false }; ui.bank = null; ui.err = "The questions could not load. Check your connection and try again."; }
+    render(); return;
+  }
+  if (t.hasAttribute("data-clear-guest")) {
+    if (!ui.confirmClear) { ui.confirmClear = true; render(); return; }
+    ui.confirmClear = false; guestSave({ on: true, answers: [] }); await loadStudent(); render(); return;
+  }
+  if (isGuest() && t.hasAttribute("data-signout")) {
+    guestSave({ ...guestLoad(), on: false });
+    Object.assign(ui, { me: { signedIn: false }, bank: null, s: null, run: null, msg: "", err: "", view: null, confirmClear: false });
+    try { ui.me = await api("/api/auth"); } catch (x) {}
+    render(); return;
+  }
   if (t.hasAttribute("data-signout")) { await act("/api/auth", { action: "logout" }); Object.assign(ui, { me: { signedIn: false }, bank: null, t: null, s: null, run: null, admin: null, made: null, msg: "", err: "", view: null, cls: null, student: null, cardsFor: null, practice: { cat: "ALL", std: "ALL" }, bankf: { cat: "ALL", std: "ALL", type: "ALL", q: "", page: 0 } }); ui.me = await api("/api/auth"); render(); return; }
   if (d.setup !== undefined) { ui.setup = d.setup === "1"; ui.err = ""; render(); return; }
   if (t.hasAttribute("data-continue")) { ui.setup = false; ui.setupCode = null; ui.me = await api("/api/auth"); await enter(); ui.view = "classes"; render(); return; }
@@ -527,9 +565,9 @@ document.addEventListener("click", async e => {
   if (t.hasAttribute("data-check") && ui.run && !ui.run.busy) {
     const r = ui.run, qid = r.ids[r.i];
     r.busy = true; render();
-    const fb = await act("/api/student", { action: "answer", itemId: qid, pick: r.sel, assignmentId: r.assignmentId });
+    const fb = await act(isGuest() ? "/api/practice" : "/api/student", { action: "answer", itemId: qid, pick: r.sel, assignmentId: r.assignmentId });
     r.busy = false;
-    if (fb) { r.fb = fb; if (fb.correct) r.right++; r.results.push({ qid, ok: fb.correct }); }
+    if (fb) { r.fb = fb; if (fb.correct) r.right++; if (isGuest()) guestAnswer(qid, fb.correct); r.results.push({ qid, ok: fb.correct }); }
     render(); return;
   }
   if (t.hasAttribute("data-next") && ui.run) { const r = ui.run; r.i++; r.sel = []; r.fb = null; render(); window.scrollTo({ top: 0 }); return; }

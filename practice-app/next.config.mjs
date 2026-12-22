@@ -1,7 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async rewrites() {
-    return [{ source: "/", destination: "/app.html" }];
+    return [
+      { source: "/", destination: "/app.html" },
+      { source: "/privacy", destination: "/privacy.html" },
+    ];
   },
   async headers() {
     return [

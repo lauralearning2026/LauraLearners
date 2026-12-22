@@ -3,6 +3,7 @@
 A separate app for TCAP Algebra II end-of-course practice. It lives in this folder and deploys as its own Vercel
 project, so it never touches the LauraLearning portfolio site.
 
+- **Anyone** can choose *Start practicing* without a code. Answers are checked and not stored; progress stays on their device.
 - **Students** sign in with a code from their teacher, practice sets of 10, complete assigned sets, and see their own progress.
 - **The teacher** creates classes and codes, sees accuracy by standard, gets pattern flags, and approves intervention sets.
 - **Administrators** sign in with an admin code and see class-level results and the question bank. They never see student labels or individual answers.

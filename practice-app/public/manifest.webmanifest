@@ -1,7 +1,8 @@
 {
-  "name": "Algebra II Practice",
-  "short_name": "Algebra II",
-  "description": "TCAP Algebra II end-of-course practice with instant feedback.",
+  "id": "/",
+  "name": "LauraLearners: Algebra II Practice",
+  "short_name": "LauraLearners",
+  "description": "Free Algebra II practice with an explanation for every answer.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
