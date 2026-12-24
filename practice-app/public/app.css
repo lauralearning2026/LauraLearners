@@ -113,7 +113,7 @@ table.heat td.flag { box-shadow: inset 0 0 0 2px var(--crit); }
 .bars { display: grid; gap: 8px; }
 .bar { display: grid; grid-template-columns: minmax(0, 220px) 1fr 64px; gap: 12px; align-items: center; font-size: 13.5px; }
 .bar .track { height: 10px; background: var(--none-bg); border-radius: 6px; overflow: hidden; }
-.bar .fill { height: 100%; border-radius: 6px; }
+.bar .fill { display: block; height: 100%; border-radius: 6px; }
 .bar .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .bar .lab { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
@@ -135,6 +135,7 @@ table.heat td.flag { box-shadow: inset 0 0 0 2px var(--crit); }
 .feedback { border-radius: 10px; padding: 12px 14px; background: var(--bg); }
 svg { max-width: 100%; height: auto; }
 .stem svg, .choice svg, .item svg { background: #fff; border-radius: 6px; }
+mjx-container svg { background: none !important; border-radius: 0; }
 .progress { height: 6px; background: var(--none-bg); border-radius: 4px; overflow: hidden; max-width: 860px; }
 .progress span { display: block; height: 100%; background: var(--accent); }
 .bank-list { display: grid; gap: 8px; }
@@ -209,3 +210,4 @@ select { min-width: 0; text-overflow: ellipsis; }
 .legal h2 { margin-top: 28px; }
 .legal a { color: var(--accent); }
 @media print { .foot { display: none; } }
+.navtabs:empty, .who-am-i:empty { display: none; }
