@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.lauralearning.practice",
+      "sha256_cert_fingerprints": [
+        "6D:B8:59:1B:FD:52:AB:3B:5C:EF:6B:03:47:99:BA:C8:E3:C2:3C:CE:56:F9:C3:D2:CB:88:32:1C:64:59:22:7F"
+      ]
+    }
+  }
+]
