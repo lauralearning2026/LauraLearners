@@ -7,13 +7,13 @@
   --ink: #15211b;
   --muted: #56645c;
   --line: #d3ddd7;
-  --accent: #1d5c45;
+  --accent: #00804c;
   --accent-ink: #ffffff;
-  --accent-soft: #dcebe3;
+  --accent-soft: #d3f5e3;
   --crit: #b8432f; --crit-bg: #f7dcd5;
   --warn: #9a6a00; --warn-bg: #f8e9c4;
   --ok: #3f7d4e;   --ok-bg: #dcefd9;
-  --good: #1d5c45; --good-bg: #b9dcc6;
+  --good: #00804c; --good-bg: #b9dcc6;
   --none-bg: #eef1ef;
   --demo: #5a4bb0; --demo-bg: #e9e6fa;
   --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
