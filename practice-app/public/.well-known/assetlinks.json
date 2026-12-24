@@ -1,10 +1,15 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "org.lauralearning.practice",
       "sha256_cert_fingerprints": [
+        "A5:A1:06:6A:2B:F4:A7:24:FC:08:FD:A5:B3:2D:3C:26:6F:4E:81:B6:0F:27:D6:04:FA:9D:5D:96:2E:79:69:57",
+        "EE:AA:12:34:17:2D:D2:69:97:86:BA:A4:53:A3:5E:1C:8F:BF:DB:C8:FB:2F:B8:47:88:D4:A1:76:31:10:C7:2A",
+        "41:11:E5:3B:91:D7:CE:A0:E3:45:D9:88:85:C3:4A:29:00:1F:B8:2B:9C:CA:8B:02:D5:DE:4A:A1:08:B3:05:37",
         "6D:B8:59:1B:FD:52:AB:3B:5C:EF:6B:03:47:99:BA:C8:E3:C2:3C:CE:56:F9:C3:D2:CB:88:32:1C:64:59:22:7F"
       ]
     }
