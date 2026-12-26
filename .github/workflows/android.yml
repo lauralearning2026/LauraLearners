@@ -30,7 +30,7 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          target: default # no Play Services, which restarts itself on a new test phone and closes other apps
           profile: pixel_6
           script: bash android-app/try-app.sh
       - uses: actions/upload-artifact@v4
