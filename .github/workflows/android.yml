@@ -1,0 +1,81 @@
+name: Android app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["android-app/**", ".github/workflows/android.yml"]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and try it on a phone
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.13" }
+      - name: Build
+        working-directory: android-app
+        run: gradle --no-daemon assembleDebug lintDebug
+      - name: Allow the test phone to run fast
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Try the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: bash android-app/try-app.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: phone-pictures, path: shots/, if-no-files-found: ignore }
+
+  release:
+    name: Make the Google Play file
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.13" }
+      - name: Check the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for n in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "${!n}" ] || { echo "::error::The secret $n has not been added yet."; exit 1; }
+          done
+          echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.keystore" || { echo "::error::KEYSTORE_BASE64 was not copied completely."; exit 1; }
+          want="6D:B8:59:1B:FD:52:AB:3B:5C:EF:6B:03:47:99:BA:C8:E3:C2:3C:CE:56:F9:C3:D2:CB:88:32:1C:64:59:22:7F"
+          keytool -list -v -keystore "$RUNNER_TEMP/upload.keystore" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" > "$RUNNER_TEMP/key.txt" 2>&1 || { echo "::error::KEYSTORE_PASSWORD or KEY_ALIAS is wrong."; exit 1; }
+          grep -q "$want" "$RUNNER_TEMP/key.txt" || { echo "::error::This is a different signing key from the one Google Play has."; exit 1; }
+      - name: Build
+        working-directory: android-app
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/upload.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          gradle --no-daemon bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/LauraLearners-2.0.aab"
+          jarsigner -verify "$GITHUB_WORKSPACE/LauraLearners-2.0.aab" | grep -q "jar verified"
+      - name: Remove the key from this machine
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.keystore" "$RUNNER_TEMP/key.txt"
+      - uses: actions/upload-artifact@v4
+        with: { name: LauraLearners-Google-Play-file, path: LauraLearners-2.0.aab, if-no-files-found: error }

@@ -1,0 +1,33 @@
+plugins { id "com.android.application" }
+
+def keyFile = System.getenv("KEYSTORE_FILE")
+
+android {
+    namespace "org.lauralearning.practice"
+    compileSdk 36
+    defaultConfig {
+        applicationId "org.lauralearning.practice"
+        minSdk 26
+        targetSdk 36
+        // Raise versionCode for every file sent to Google Play. The first (PWABuilder) file used 1.
+        versionCode 10
+        versionName "2.0"
+    }
+    signingConfigs {
+        upload {
+            if (keyFile) {
+                storeFile file(keyFile)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release { if (keyFile) signingConfig signingConfigs.upload }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
