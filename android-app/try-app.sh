@@ -3,7 +3,7 @@
 P=org.lauralearning.practice
 mkdir -p shots
 words() { echo "On screen: $(grep -oE '(text|content-desc)="[^"]+"' <<<"$X" | sort -u | head -30 | tr '\n' ' ')"; }
-fail() { words; echo "Network: $(adb shell ping -c1 -W3 8.8.8.8 2>&1 | tail -2 | tr '\n' ' ')"; adb exec-out screencap -p > shots/failed.png; adb logcat -d | grep -iE "AndroidRuntime: (FATAL|Caused)|chromium|lauralearning" | tail -25; echo "::error::$1"; exit 1; }
+fail() { words; echo "Network: $(adb shell ping -c1 -W3 8.8.8.8 2>&1 | tail -2 | tr '\n' ' ')"; adb exec-out screencap -p > shots/failed.png; echo "== crash"; adb logcat -b crash -d | tail -40; echo "== life"; adb logcat -d | grep -E "am_kill|am_crash|am_proc_died|ActivityManager: (Killing|Process|Force)|wm_finish|WindowManager: Force|ActivityTaskManager: .*(practice|Config)|cr_|Fatal signal|has died" | tail -40; adb logcat -b events -d | grep practice | tail -25; echo "== end"; echo "::error::$1"; exit 1; }
 # Waits until the text is on the screen; leaves its bounds in $B.
 see() {
   for _ in $(seq 1 25); do
