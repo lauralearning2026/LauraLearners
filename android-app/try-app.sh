@@ -2,7 +2,8 @@
 # Opens the app on a test phone and uses it the way a tester would.
 P=org.lauralearning.practice
 mkdir -p shots
-fail() { adb exec-out screencap -p > shots/failed.png; adb logcat -d | grep -iE "AndroidRuntime|chromium" | tail -20; echo "::error::$1"; exit 1; }
+words() { echo "On screen: $(grep -oE '(text|content-desc)="[^"]+"' <<<"$X" | sort -u | head -30 | tr '\n' ' ')"; }
+fail() { words; echo "Network: $(adb shell ping -c1 -W3 8.8.8.8 2>&1 | tail -2 | tr '\n' ' ')"; adb exec-out screencap -p > shots/failed.png; adb logcat -d | grep -iE "AndroidRuntime: (FATAL|Caused)|chromium|lauralearning" | tail -25; echo "::error::$1"; exit 1; }
 # Waits until the text is on the screen; leaves its bounds in $B.
 see() {
   for _ in $(seq 1 25); do
