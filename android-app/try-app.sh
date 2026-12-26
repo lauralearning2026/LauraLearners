@@ -33,8 +33,8 @@ for n in 1 2 3 4 5; do
   adb shell svc wifi disable; adb shell svc data disable; sleep 4
   adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity
   see "needs the internet"; [ $n = 1 ] && pic 4_offline
-  adb shell svc wifi enable; adb shell svc data enable; sleep 12
-  tap "Try again"
+  tap "Try again"; see "needs the internet"
+  adb shell svc wifi enable; adb shell svc data enable
   see "What do you want to practice"; echo "Recovers after being offline ($n)"
 done
 adb shell dumpsys activity activities | grep -q "topResumedActivity.*$P" || fail "The app is not in front"

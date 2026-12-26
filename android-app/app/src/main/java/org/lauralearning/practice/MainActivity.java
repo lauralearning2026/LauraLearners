@@ -6,6 +6,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -35,6 +38,16 @@ public class MainActivity extends Activity {
     private WebView web;
     private ProgressBar spinner;
     private boolean clearHistory;
+    private ConnectivityManager network;
+    // When the connection comes back, leave the offline page without waiting for a tap.
+    private final ConnectivityManager.NetworkCallback reconnect = new ConnectivityManager.NetworkCallback() {
+        @Override
+        public void onCapabilitiesChanged(Network n, NetworkCapabilities c) {
+            if (c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                runOnUiThread(() -> { if (!isDestroyed() && OFFLINE.equals(web.getUrl())) openHome(); });
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -74,9 +87,14 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         }
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+        network = getSystemService(ConnectivityManager.class);
+        network.registerDefaultNetworkCallback(reconnect);
     }
 
+    private void openHome() { clearHistory = true; web.loadUrl(HOME); }
+
     private void goBack() {
+        if (OFFLINE.equals(web.getUrl())) { moveTaskToBack(true); return; }
         if (web.canGoBack()) { web.goBack(); return; }
         web.evaluateJavascript(LEAVE_SET, r -> { if (!"true".equals(r)) moveTaskToBack(true); });
     }
@@ -97,6 +115,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        network.unregisterNetworkCallback(reconnect);
         ((FrameLayout) web.getParent()).removeView(web);
         web.destroy();
         super.onDestroy();
@@ -107,7 +126,7 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
             Uri u = req.getUrl();
             String scheme = u.getScheme();
-            if ("lauralearners".equals(scheme)) { clearHistory = true; v.loadUrl(HOME); return true; }
+            if ("lauralearners".equals(scheme)) { openHome(); return true; }
             if ("https".equals(scheme) && HOST.equals(u.getHost())) return false;
             // Email and other websites open in the phone's own apps.
             if ("https".equals(scheme) || "mailto".equals(scheme)) {
