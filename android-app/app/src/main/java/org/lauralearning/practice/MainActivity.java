@@ -1,5 +1,6 @@
 package org.lauralearning.practice;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -80,8 +81,10 @@ public class MainActivity extends Activity {
         web.evaluateJavascript(LEAVE_SET, r -> { if (!"true".equals(r)) moveTaskToBack(true); });
     }
 
+    // Older phones call this; newer ones use the callback registered in onCreate.
+    @SuppressLint("GestureBackNavigation")
     @Override
-    public void onBackPressed() { goBack(); } // Android 12 and older
+    public void onBackPressed() { goBack(); }
 
     @Override
     protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
